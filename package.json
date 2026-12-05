@@ -1,19 +1,17 @@
 {
-  "name": "aa-3.3-proyecto-3d",
+  "name": "museo-maya-evi3d",
+  "private": true,
   "version": "1.0.0",
-  "description": "Modelado 3D",
-  "main": "main.js",
+  "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "vite build",
+    "preview": "vite preview"
   },
-  "keywords": [
-    "three"
-  ],
-  "author": "Fernanda Benítez",
-  "license": "ISC",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
   "devDependencies": {
-    "three": "^0.187.0",
-    "vite": "^8.3.7"
+    "vite": "^6.0.0"
   }
 }
