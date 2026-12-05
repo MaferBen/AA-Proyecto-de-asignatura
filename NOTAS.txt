@@ -1,0 +1,11 @@
+NOTAS
+
+npm install -D vite // -D porque es un entorno de desarrollador
+
+npm i three -D vite // i = install, -D es para desarrollador
+
+npm init -y // -y es para evitar las descripciones
+
+npx vite // Correr Vite directamente sin modificar el archivo
+
+npm run dev // para ejecutar, esto encenderá el servidor local de desarrollo de Vite
