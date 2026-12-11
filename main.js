@@ -15,7 +15,7 @@ const FICHA_INSTITUCIONAL = {
     logoCarreraUrl: './public/assets/logo-carrera.jpg',
     logoInstitucionUrl: './public/assets/logo-institucio.png'
 };
-
+ 
 const ESTACIONES = [
     {
         id: 'estacion-1',
