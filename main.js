@@ -12,8 +12,8 @@ const FICHA_INSTITUCIONAL = {
     carrera: 'Ingeniería en Sistemas Computacionales',
     docente: 'MTI. Paloma Gongora Sabido',
     ubicacion: 'Zona Maya, Quintana Roo',
-    logoCarreraUrl: '/assets/logo-carrera.jpg',
-    logoInstitucionUrl: '/assets/logo-institucio.png'
+    logoCarreraUrl: './public/assets/logo-carrera.jpg',
+    logoInstitucionUrl: './public/assets/logo-institucio.png'
 };
 
 const ESTACIONES = [
@@ -203,7 +203,6 @@ function dibujarMamparaRectangular(canvas, datos, imgCarrera = null, imgInstituc
 function cargarLogoEnCanvas(url, etiqueta, alCargar) {
     if (!url) return;
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => alCargar(img);
     img.onerror = () => {
         console.warn(`No se pudo cargar ${etiqueta} desde: ${url}`);
@@ -394,7 +393,135 @@ function registrarInteractivo(objeto, info) {
     });
 }
 
-function crearCuadroLiso({ colorLienzo, x, y, z, rotY, muro }) {
+function crearTexturaArteMaya(tipo, colorFondo) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    // Fondo pergamino / estuco antiguo
+    ctx.fillStyle = colorFondo;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Textura sutil de grano
+    for (let i = 0; i < 1800; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(92, 74, 50, 0.08)' : 'rgba(255, 250, 240, 0.12)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+
+    // Cenefa escalonada maya alrededor del lienzo
+    ctx.strokeStyle = '#6e3f1d';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(24, 24, 464, 464);
+
+    ctx.strokeStyle = '#b8860b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(38, 38, 436, 436);
+
+    ctx.save();
+    ctx.translate(256, 256);
+
+    if (tipo === 'calendario') {
+        // Rueda calendárica Tzolk'in
+        ctx.strokeStyle = '#5c3416';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, 165, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#6f1f1f';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 125, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Glifo solar central
+        ctx.fillStyle = '#c59b27';
+        ctx.beginPath();
+        ctx.arc(0, 0, 55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#5c3416';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+    } else if (tipo === 'piramide') {
+        // Corte arquitectónico de templo maya
+        ctx.fillStyle = '#8b7355';
+        const niveles = [
+            { w: 290, h: 42, y: 110 },
+            { w: 230, h: 42, y: 68 },
+            { w: 170, h: 42, y: 26 },
+            { w: 110, h: 36, y: -10 }
+        ];
+        niveles.forEach((n) => {
+            ctx.fillRect(-n.w / 2, n.y, n.w, n.h);
+            ctx.strokeStyle = '#4a3b28';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-n.w / 2, n.y, n.w, n.h);
+        });
+
+        // Templete superior y crestería
+        ctx.fillStyle = '#a38968';
+        ctx.fillRect(-42, -55, 84, 45);
+        ctx.strokeRect(-42, -55, 84, 45);
+        ctx.fillStyle = '#8b261d';
+        ctx.fillRect(-30, -82, 60, 27);
+
+        // Escalinata central
+        ctx.fillStyle = '#cbbba0';
+        ctx.fillRect(-26, -10, 52, 162);
+        ctx.strokeStyle = '#4a3b28';
+        for (let y = -4; y <= 146; y += 14) {
+            ctx.beginPath();
+            ctx.moveTo(-26, y);
+            ctx.lineTo(26, y);
+            ctx.stroke();
+        }
+    } else if (tipo === 'jaguar') {
+        // Emblema estilizado de Balam (Jaguar) y jade
+        ctx.fillStyle = '#1f6f5b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 145, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#d4af37';
+        ctx.beginPath();
+        ctx.arc(0, 0, 105, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else {
+        // Códice y numeración maya (barras y puntos)
+        ctx.fillStyle = '#8b261d';
+        ctx.fillRect(-130, -120, 260, 18);
+        ctx.fillRect(-130, -85, 260, 18);
+
+        // Puntos superiores (valor 1)
+        [-65, 0, 65].forEach((px) => {
+            ctx.beginPath();
+            ctx.arc(px, -150, 14, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Un tipo de robot verde
+        ctx.strokeStyle = '#1f6f5b';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(-115, -35, 230, 165);
+        ctx.fillStyle = '#1f6f5b';
+        ctx.beginPath();
+        ctx.arc(-45, 35, 28, 0, Math.PI * 2);
+        ctx.arc(45, 35, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-65, 82, 130, 22);
+    }
+
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function crearCuadroMuseo({ tipo, colorLienzo, titulo, subtitulo, descripcion, x, y, z, rotY, muro }) {
     const grupoCuadro = new THREE.Group();
     grupoCuadro.position.set(x, y, z);
     grupoCuadro.rotation.y = rotY;
@@ -402,69 +529,135 @@ function crearCuadroLiso({ colorLienzo, x, y, z, rotY, muro }) {
     const ancho = 2.6;
     const alto = 2.6;
 
-    const marco = new THREE.Mesh(new THREE.BoxGeometry(ancho + 0.24, alto + 0.24, 0.1), matMadera);
+    // Marco exterior de madera tallada
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(ancho + 0.32, alto + 0.32, 0.12), matMadera);
     marco.castShadow = true;
     marco.receiveShadow = true;
 
+    // Moldura interior dorada (bronce)
+    const molduraDorada = new THREE.Mesh(new THREE.BoxGeometry(ancho + 0.12, alto + 0.12, 0.14), matBronce);
+    molduraDorada.castShadow = true;
+
+    // Lienzo ilustrado con arte maya
     const lienzo = new THREE.Mesh(
         new THREE.PlaneGeometry(ancho, alto),
         new THREE.MeshStandardMaterial({
-            color: colorLienzo,
-            roughness: 0.65,
-            metalness: 0.05
+            map: crearTexturaArteMaya(tipo, colorLienzo),
+            roughness: 0.58,
+            metalness: 0.08
         })
     );
-    lienzo.position.z = 0.056;
+    lienzo.position.z = 0.075;
 
-    grupoCuadro.add(marco, lienzo);
+    // Vidrio protector sutil sobre el cuadro
+    const cristalCuadro = new THREE.Mesh(
+        new THREE.PlaneGeometry(ancho, alto),
+        matVidrio
+    );
+    cristalCuadro.position.z = 0.085;
+
+    grupoCuadro.add(marco, molduraDorada, lienzo, cristalCuadro);
     escena.add(grupoCuadro);
+
+    // Hacer el cuadro clicable para ver su cédula
+    registrarInteractivo(grupoCuadro, {
+        titulo,
+        subtitulo,
+        texto: descripcion
+    });
 
     const dirNormal = muro === 'izquierdo' ? 1 : -1;
     const xMuro = muro === 'izquierdo' ? -22.42 : 22.42;
 
+    // Aplique superior de iluminación
     const aplique = new THREE.Group();
-    aplique.position.set(xMuro, y + alto / 2 + 0.35, z);
+    aplique.position.set(xMuro, y + alto / 2 + 0.38, z);
     aplique.rotation.y = rotY;
 
-    const soporteAplique = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.24), matBronce);
-    soporteAplique.position.set(0, 0, 0.12);
+    const soporteAplique = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.26), matBronce);
+    soporteAplique.position.set(0, 0, 0.13);
     soporteAplique.castShadow = true;
 
-    const focoAplique = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.22, 16), matLlama);
+    const focoAplique = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.24, 16), matLlama);
     focoAplique.rotation.x = Math.PI / 2;
-    focoAplique.position.set(0, -0.06, 0.22);
+    focoAplique.position.set(0, -0.06, 0.24);
 
     aplique.add(soporteAplique, focoAplique);
     escena.add(aplique);
 
+    // Consola inferior con pieza exhibida y cédula de bronce
     const consola = new THREE.Group();
-    consola.position.set(xMuro + dirNormal * 0.22, 0, z);
+    consola.position.set(xMuro + dirNormal * 0.24, 0, z);
     consola.rotation.y = rotY;
 
-    const mesaConsola = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.44), matMadera);
+    const mesaConsola = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 0.48), matMadera);
     mesaConsola.position.y = 0.78;
     mesaConsola.castShadow = true;
     mesaConsola.receiveShadow = true;
 
-    const pataConsolaIzq = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.36), matPiedra);
-    pataConsolaIzq.position.set(-0.68, 0.36, 0);
+    const pataConsolaIzq = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.38), matPiedra);
+    pataConsolaIzq.position.set(-0.72, 0.36, 0);
     pataConsolaIzq.castShadow = true;
 
-    const pataConsolaDer = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.36), matPiedra);
-    pataConsolaDer.position.set(0.68, 0.36, 0);
+    const pataConsolaDer = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.38), matPiedra);
+    pataConsolaDer.position.set(0.72, 0.36, 0);
     pataConsolaDer.castShadow = true;
 
-    consola.add(mesaConsola, pataConsolaIzq, pataConsolaDer);
+    // Placa museográfica inclinada sobre la consola
+    const placaBronce = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.04, 0.26), matBronce);
+    placaBronce.position.set(-0.42, 0.87, 0.06);
+    placaBronce.rotation.x = 0.28;
+    placaBronce.castShadow = true;
+
+    // Pequeña urna / vasija decorativa sobre la consola
+    const baseUrna = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.28, 16), matPiedra);
+    baseUrna.position.set(0.45, 0.98, 0);
+    baseUrna.castShadow = true;
+
+    const aroUrna = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 10, 20), matBronce);
+    aroUrna.rotation.x = Math.PI / 2;
+    aroUrna.position.set(0.45, 1.12, 0);
+
+    consola.add(mesaConsola, pataConsolaIzq, pataConsolaDer, placaBronce, baseUrna, aroUrna);
     escena.add(consola);
 }
 
 // Cuadros en pared izquierda
-crearCuadroLiso({ colorLienzo: 0xe9e2d0, x: -22.47, y: 2.35, z: -4.5, rotY: Math.PI / 2, muro: 'izquierdo' });
-crearCuadroLiso({ colorLienzo: 0xd8cbb4, x: -22.47, y: 2.35, z: 3.5, rotY: Math.PI / 2, muro: 'izquierdo' });
+// Cuadros en pared izquierda
+crearCuadroMuseo({
+    tipo: 'calendario',
+    colorLienzo: '#ece3cf',
+    titulo: 'Calendario Tzolk’in',
+    subtitulo: 'Galería · Epigrafía y Tiempo',
+    descripcion: 'Ciclo de los 260 días sagrados del calendario ritual maya y su vínculo solar.',
+    x: -22.45, y: 2.35, z: -4.5, rotY: Math.PI / 2, muro: 'izquierdo'
+});
+crearCuadroMuseo({
+    tipo: 'piramide',
+    colorLienzo: '#dfd2b8',
+    titulo: 'Pintura de Pirámide',
+    subtitulo: 'Galería · Arquitectura Maya',
+    descripcion: 'Se dice que pudo haber sido los planos de la pirámide actual',
+    x: -22.45, y: 2.35, z: 3.5, rotY: Math.PI / 2, muro: 'izquierdo'
+});
 
 // Cuadros en pared derecha
-crearCuadroLiso({ colorLienzo: 0xe9e2d0, x: 22.47, y: 2.35, z: -4.5, rotY: -Math.PI / 2, muro: 'derecho' });
-crearCuadroLiso({ colorLienzo: 0xd8cbb4, x: 22.47, y: 2.35, z: 3.5, rotY: -Math.PI / 2, muro: 'derecho' });
+crearCuadroMuseo({
+    tipo: 'jaguar',
+    colorLienzo: '#ece3cf',
+    titulo: 'Escudo Balam (Jaguar Sagrado)',
+    subtitulo: 'Galería · Iconografía y Poder',
+    descripcion: 'Motivo iconográfico asociado al inframundo, la noche y los gobernantes de las ciudades mayas.',
+    x: 22.45, y: 2.35, z: -4.5, rotY: -Math.PI / 2, muro: 'derecho'
+});
+crearCuadroMuseo({
+    tipo: 'codice',
+    colorLienzo: '#dfd2b8',
+    titulo: 'Fragmento de Códice y Numeración',
+    subtitulo: 'Galería · Matemática Vigesimal',
+    descripcion: 'Ilustración de glifos acompañados por el sistema numérico maya de puntos y barras.',
+    x: 22.45, y: 2.35, z: 3.5, rotY: -Math.PI / 2, muro: 'derecho'
+});
 
 // Estación 1: Pirámide maya
 const grupoEst1 = new THREE.Group();
@@ -902,6 +1095,19 @@ function irAEstacion(indice) {
     actualizarUIEstacion(est);
 }
 
+const DESTINO_FICHA = {
+    posicionCamara: new THREE.Vector3(-2.8, 3.0, 14.5),
+    objetivoCamara: new THREE.Vector3(-3.8, 2.9, 8.2)
+};
+
+function irAFichaTecnica() {
+    indiceEstacion = -1;
+    modoGuiado = true;
+    progresoGuia = 0;
+    origenCamara.copy(camara.position);
+    origenObjetivo.copy(control.target);
+}
+
 const teclas = {};
 window.addEventListener('keydown', (e) => {
     teclas[e.code] = true;
@@ -985,11 +1191,14 @@ document.getElementById('btn-libre').addEventListener('click', () => {
     modoGuiado = false;
     tarjetaInfo.style.display = 'none';
 });
-document.getElementById('btn-guiado').addEventListener('click', () => irAEstacion(indiceEstacion));
+document.getElementById('btn-guiado').addEventListener('click', () => {
+    irAEstacion(indiceEstacion < 0 ? 0 : indiceEstacion);
+});
 document.getElementById('btn-est1').addEventListener('click', () => irAEstacion(0));
 document.getElementById('btn-est2').addEventListener('click', () => irAEstacion(1));
 document.getElementById('btn-est3').addEventListener('click', () => irAEstacion(2));
 document.getElementById('btn-ficha').addEventListener('click', () => {
+    irAFichaTecnica();
     mostrarTarjeta({
         titulo: FICHA_INSTITUCIONAL.proyecto,
         subtitulo: `${FICHA_INSTITUCIONAL.carrera} · ${FICHA_INSTITUCIONAL.semestre} ${FICHA_INSTITUCIONAL.grupo}`,
@@ -1052,12 +1261,12 @@ function animar() {
     }
 
     if (modoGuiado) {
-        const est = ESTACIONES[indiceEstacion];
+        const destino = indiceEstacion === -1 ? DESTINO_FICHA : ESTACIONES[indiceEstacion];
         progresoGuia = Math.min(1, progresoGuia + delta * 0.55);
         const suave = progresoGuia * progresoGuia * (3 - 2 * progresoGuia);
 
-        camara.position.lerpVectors(origenCamara, est.posicionCamara, suave);
-        control.target.lerpVectors(origenObjetivo, est.objetivoCamara, suave);
+        camara.position.lerpVectors(origenCamara, destino.posicionCamara, suave);
+        control.target.lerpVectors(origenObjetivo, destino.objetivoCamara, suave);
 
         if (progresoGuia >= 1) {
             modoGuiado = false;
